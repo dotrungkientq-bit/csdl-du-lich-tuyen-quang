@@ -107,7 +107,7 @@ main h3.ct,main p.ct{text-align:center}
 <div class="tt">
 <h1>CSDL chính sách hỗ trợ phát triển du lịch tỉnh Tuyên Quang</h1>
 <p class="sub">Nghị quyết 23/2026/NQ-HĐND · Quyết định 120/2026/QĐ-UBND · 124 xã, phường</p></div>
-<div id="sync" role="status" style="position:absolute;right:12px;top:10px;z-index:5;font-size:12.5px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.92);color:#12303b;display:none"></div>
+<div id="sync" role="status" style="position:fixed;right:12px;top:10px;z-index:50;font-size:13px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.95);color:#12303b;box-shadow:0 1px 6px rgba(0,0,0,.25);cursor:pointer;display:none"></div>
 <button id="snd" type="button" aria-pressed="true">🔊 Âm thanh: bật</button>
 </div>
 </header>
@@ -377,16 +377,17 @@ function qDiff(){if(!API)return;
 async function call(body){
  const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});
  return r.json()}
-function getKey(force){let k=force?"":(localStorage.getItem("csdl_key")||"");
- if(!k){k=(prompt("Nhập mã truy cập CSDL dùng chung (do Sở VHTTDL cấp):")||"").trim();if(k)localStorage.setItem("csdl_key",k)}
+function getKey(ask){let k=localStorage.getItem("csdl_key")||"";
+ if(!k&&ask){k=(prompt("Nhập mã truy cập CSDL dùng chung (do Sở VHTTDL cấp):")||"").trim();if(k)localStorage.setItem("csdl_key",k)}
  return k}
+const NOKEY="🔑 Bấm vào đây để nhập mã truy cập";
 async function flush(){
- if(!API||syncing)return;const key=getKey();if(!key){syncErr="Chưa nhập mã truy cập";return stat()}
+ if(!API||syncing)return;const key=getKey();if(!key){syncErr=NOKEY;return stat()}
  syncing=true;syncErr="";stat();
  try{
   const sent=Object.assign({},PEND),ops=Object.values(sent);
   const res=await call({key,action:"sync",ops});
-  if(!res.ok){if(res.error==="auth"){localStorage.removeItem("csdl_key");syncErr="Sai mã truy cập – tải lại trang để nhập lại"}else syncErr="Lỗi máy chủ";return}
+  if(!res.ok){if(res.error==="auth"){localStorage.removeItem("csdl_key");syncErr="Sai mã truy cập – bấm vào đây để nhập lại"}else syncErr="Lỗi máy chủ";return}
   Object.keys(sent).forEach(id=>{if(JSON.stringify(PEND[id])===JSON.stringify(sent[id]))delete PEND[id]});
   lsw(K+"_q",PEND);merge(res.rows);
   const d=new Date();lastOk=d.toTimeString().slice(0,5)
@@ -402,13 +403,15 @@ function merge(rows){
  if(changed&&!$("#dlg").open&&!typing)render()}
 async function pull(){
  if(!API||syncing||Object.keys(PEND).length)return flush();
- const key=getKey();if(!key)return;syncing=true;stat();
+ const key=getKey();if(!key){syncErr=NOKEY;return stat()}syncing=true;stat();
  try{const res=await call({key,action:"list"});
   if(res.ok){syncErr="";merge(res.rows);lastOk=new Date().toTimeString().slice(0,5)}
-  else if(res.error==="auth"){localStorage.removeItem("csdl_key");syncErr="Sai mã truy cập – tải lại trang để nhập lại"}
+  else if(res.error==="auth"){localStorage.removeItem("csdl_key");syncErr="Sai mã truy cập – bấm vào đây để nhập lại"}
  }catch(e){syncErr="Mất kết nối"}
  finally{syncing=false;stat()}}
 if(API){SNAP=ls(K+"_snap",{});PEND=ls(K+"_q",{});
+ $("#sync").onclick=()=>{if(!getKey()||/mã/.test(syncErr)){localStorage.removeItem("csdl_key");if(getKey(true)){syncErr="";pull()}}else pull()};
+ if(!getKey()&&document.hasFocus())setTimeout(()=>$("#sync").click(),400);
  setStat("Đang kết nối…");
  qDiff();pull();
  setInterval(pull,30000);

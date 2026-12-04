@@ -387,7 +387,7 @@ async function flush(){
  try{
   const sent=Object.assign({},PEND),ops=Object.values(sent);
   const res=await call({key,action:"sync",ops});
-  if(!res.ok){if(res.error==="auth"){localStorage.removeItem("csdl_key");syncErr="Sai mã truy cập – bấm vào đây để nhập lại"}else syncErr="Lỗi máy chủ";return}
+  if(!res.ok){if(res.error==="auth"){localStorage.removeItem("csdl_key");syncErr="Sai mã truy cập – bấm vào đây để nhập lại"}else syncErr="Lỗi máy chủ – "+(res.error||"");return}
   Object.keys(sent).forEach(id=>{if(JSON.stringify(PEND[id])===JSON.stringify(sent[id]))delete PEND[id]});
   lsw(K+"_q",PEND);merge(res.rows);
   const d=new Date();lastOk=d.toTimeString().slice(0,5)

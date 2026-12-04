@@ -107,6 +107,7 @@ main h3.ct,main p.ct{text-align:center}
 <div class="tt">
 <h1>CSDL chính sách hỗ trợ phát triển du lịch tỉnh Tuyên Quang</h1>
 <p class="sub">Nghị quyết 23/2026/NQ-HĐND · Quyết định 120/2026/QĐ-UBND · 124 xã, phường</p></div>
+<div id="sync" role="status" style="position:absolute;right:12px;top:10px;z-index:5;font-size:12.5px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.92);color:#12303b;display:none"></div>
 <button id="snd" type="button" aria-pressed="true">🔊 Âm thanh: bật</button>
 </div>
 </header>
@@ -148,7 +149,7 @@ const HT={chua:"Chưa thực hiện",dang:"Đang triển khai đầu tư"};
 const K="nq23_tq_v1";
 let DB=[],view="tong",F={xa:"",cs:"",tt:"",q:""},XQ="";
 try{DB=JSON.parse(localStorage.getItem(K)||"[]")}catch(e){DB=[]}
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(DB))}catch(e){}};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(DB))}catch(e){}if(typeof qDiff==="function")qDiff()};
 const E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const $=s=>document.querySelector(s);
 const csOf=m=>CS.find(c=>c.m===m);
@@ -309,7 +310,7 @@ function vNap(){
  <div class="card"><h3>2. Nạp dữ liệu</h3><p>Chọn file CSV hoặc dán nội dung vào ô dưới. Dữ liệu được thêm vào CSDL hiện có.</p>
  <div class="bar"><input type="file" id="fi" accept=".csv,text/csv,text/plain"></div><textarea id="ta" placeholder="xa,cs,doi_tuong,loai_dt,..."></textarea>
  <div class="bar" style="margin-top:8px"><button class="btn p" id="go">Nạp vào CSDL</button></div><pre id="rs" role="status"></pre></div>
- <div class="card"><h3>3. Xuất và sao lưu</h3><p>Hiện có <b>${DB.length}</b> hồ sơ, lưu trong trình duyệt này. Hãy xuất file định kỳ để sao lưu và gửi về Sở Văn hóa, Thể thao và Du lịch tổng hợp.</p>
+ <div class="card"><h3>3. Xuất và sao lưu</h3><p>Hiện có <b>${DB.length}</b> hồ sơ, ${API?"lưu trên CSDL chung (Google Sheets), mọi người cùng thấy":"lưu trong trình duyệt này"}. Hãy xuất file định kỳ để sao lưu và gửi về Sở Văn hóa, Thể thao và Du lịch tổng hợp.</p>
  <div class="bar"><button class="btn" id="ex">Xuất CSV</button><button class="btn" id="ej">Xuất JSON</button><button class="btn d" id="cl">Xóa toàn bộ dữ liệu</button></div></div>`;
  const ex=$("#tpl");
  $("#tpl").onclick=()=>dl("mau_nap_du_lieu_NQ23.csv",COLS.join(",")+"\nThượng Lâm,CS02,Nguyễn Văn A,Cá nhân / hộ gia đình,Điểm du lịch X,01/10/2026,Đã đăng ký nhu cầu,,,,,,Chưa thực hiện\n","text/csv");
@@ -318,7 +319,7 @@ function vNap(){
  $("#go").onclick=()=>{const t=$("#ta").value;if(!t.trim()){$("#rs").textContent="Chưa có dữ liệu để nạp.";return}const r=importCSV(t);$("#rs").textContent="Đã nạp "+r.ok+" hồ sơ."+(r.err.length?"\nBỏ qua "+r.err.length+" dòng lỗi:\n"+r.err.slice(0,40).join("\n"):"");if(r.ok)$("#ta").value=""};
  $("#ex").onclick=()=>dl("CSDL_NQ23_"+today+".csv",COLS.join(",")+"\n"+DB.map(r=>[r.xa,r.cs,r.doi,r.loai,r.khu,dmy(r.dk),TT[r.tt],dmy(r.nop),r.soqd,dmy(r.ngayqd),dmy(r.chi),r.gc,HT[r.ht==="dang"?"dang":"chua"]].map(q).join(",")).join("\n"),"text/csv");
  $("#ej").onclick=()=>dl("CSDL_NQ23_"+today+".json",JSON.stringify(DB,null,1),"application/json");
- $("#cl").onclick=()=>{if(confirm("Xóa toàn bộ "+DB.length+" hồ sơ? Không thể hoàn tác.")){DB=[];save();vNap()}}}
+ $("#cl").onclick=()=>{if((API?prompt("Thao tác này xóa hồ sơ của TẤT CẢ các đơn vị trên CSDL chung. Gõ XOA TOAN BO để xác nhận:")==="XOA TOAN BO":confirm("Xóa toàn bộ "+DB.length+" hồ sơ? Không thể hoàn tác."))){DB=[];save();vNap()}}}
 
 function vCs(){
  $("#v").innerHTML=`<p class="sub">Mã chính sách dùng khi nạp dữ liệu. Thời hạn: số ngày làm việc kiểm tra hồ sơ + 02 ngày ra quyết định và chi trả (Chương II, QĐ 120/2026/QĐ-UBND). Mỗi đối tượng chỉ hưởng 01 chính sách.</p>
@@ -353,6 +354,65 @@ $("#snd").addEventListener("click",()=>{setTimeout(()=>{SND?startBg():stopBg()},
 (function(){const S=[...document.querySelectorAll(".hero .sl")];if(!S.length)return;let i=0;S[0].classList.add("on");
  if(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches){S.slice(1).forEach(x=>x.style.display="none");return}
  setInterval(()=>{S[i].classList.remove("on");i=(i+1)%S.length;S[i].classList.add("on")},6000)})();
+
+/* ===== Đồng bộ CSDL dùng chung (Google Sheets + Apps Script) =====
+   Dán địa chỉ Web app vào API bên dưới. Để trống = chạy riêng từng máy như cũ. */
+const API="https://script.google.com/macros/s/AKfycbw2N4U45z8LuGSqhtdjLIRwzDuZOpIywBgd8cjWzACn8oq8lnaaYCGmDVNXeuQNseyw/exec";
+const FLD=["xa","cs","doi","loai","khu","dk","tt","nop","soqd","ngayqd","chi","gc","ht"];
+let SNAP={},PEND={},syncing=false,lastOk="",syncErr="";
+const ls=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||"")??d}catch(e){return d}};
+const lsw=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const toS=r=>{const o={};FLD.forEach(f=>o[f]=String(r[f]??""));return o};
+const fromS=r=>Object.assign({id:r.id},toS(r));
+const sj=r=>JSON.stringify(toS(r));
+function setStat(t,bad){const el=$("#sync");if(!el)return;el.style.display=API?"block":"none";el.textContent=t;el.style.background=bad?"#fde7e5":"rgba(255,255,255,.92)";el.style.color=bad?"#b3261e":"#12303b"}
+function stat(){const n=Object.keys(PEND).length;
+ if(syncErr)return setStat("⚠ "+syncErr+(n?" · "+n+" thay đổi chưa gửi":""),true);
+ setStat(syncing?"Đang đồng bộ…":(n?"Chờ gửi "+n+" thay đổi…":"✓ Đã đồng bộ"+(lastOk?" "+lastOk:"")),false)}
+function qDiff(){if(!API)return;
+ const cur={};DB.forEach(r=>cur[r.id]=r);
+ DB.forEach(r=>{if(SNAP[r.id]!==sj(r))PEND[r.id]={op:"put",id:r.id,data:toS(r)}});
+ Object.keys(SNAP).forEach(id=>{if(!cur[id])PEND[id]={op:"del",id}});
+ lsw(K+"_q",PEND);stat();flush()}
+async function call(body){
+ const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});
+ return r.json()}
+function getKey(force){let k=force?"":(localStorage.getItem("csdl_key")||"");
+ if(!k){k=(prompt("Nhập mã truy cập CSDL dùng chung (do Sở VHTTDL cấp):")||"").trim();if(k)localStorage.setItem("csdl_key",k)}
+ return k}
+async function flush(){
+ if(!API||syncing)return;const key=getKey();if(!key){syncErr="Chưa nhập mã truy cập";return stat()}
+ syncing=true;syncErr="";stat();
+ try{
+  const sent=Object.assign({},PEND),ops=Object.values(sent);
+  const res=await call({key,action:"sync",ops});
+  if(!res.ok){if(res.error==="auth"){localStorage.removeItem("csdl_key");syncErr="Sai mã truy cập – tải lại trang để nhập lại"}else syncErr="Lỗi máy chủ";return}
+  Object.keys(sent).forEach(id=>{if(JSON.stringify(PEND[id])===JSON.stringify(sent[id]))delete PEND[id]});
+  lsw(K+"_q",PEND);merge(res.rows);
+  const d=new Date();lastOk=d.toTimeString().slice(0,5)
+ }catch(e){syncErr="Mất kết nối"}
+ finally{syncing=false;stat();if(Object.keys(PEND).length&&!syncErr)setTimeout(flush,500)}}
+function merge(rows){
+ const srv={};rows.forEach(r=>srv[r.id]=fromS(r));
+ SNAP={};Object.keys(srv).forEach(id=>SNAP[id]=sj(srv[id]));lsw(K+"_snap",SNAP);
+ Object.values(PEND).forEach(p=>{if(p.op==="put")srv[p.id]=fromS(Object.assign({id:p.id},p.data));else delete srv[p.id]});
+ const next=Object.values(srv),changed=JSON.stringify(next)!==JSON.stringify(DB);
+ DB=next;try{localStorage.setItem(K,JSON.stringify(DB))}catch(e){}
+ const act=document.activeElement,typing=act&&/^(INPUT|TEXTAREA|SELECT)$/.test(act.tagName);
+ if(changed&&!$("#dlg").open&&!typing)render()}
+async function pull(){
+ if(!API||syncing||Object.keys(PEND).length)return flush();
+ const key=getKey();if(!key)return;syncing=true;stat();
+ try{const res=await call({key,action:"list"});
+  if(res.ok){syncErr="";merge(res.rows);lastOk=new Date().toTimeString().slice(0,5)}
+  else if(res.error==="auth"){localStorage.removeItem("csdl_key");syncErr="Sai mã truy cập – tải lại trang để nhập lại"}
+ }catch(e){syncErr="Mất kết nối"}
+ finally{syncing=false;stat()}}
+if(API){SNAP=ls(K+"_snap",{});PEND=ls(K+"_q",{});
+ setStat("Đang kết nối…");
+ qDiff();pull();
+ setInterval(pull,30000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)pull()})}
 
 nav("tong");
 </script>
